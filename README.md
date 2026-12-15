@@ -1,1 +1,2 @@
 # weddingplanning
+Wedding budget app
