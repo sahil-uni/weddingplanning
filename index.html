@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wedding budget tracker</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wedding budget">
+<meta name="theme-color" content="#6d1a36">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a0d12);--ink:light-dark(#22141a,#f6ecef);--mut:light-dark(#6f5a62,#c4adb5);--line:light-dark(#ecdfe3,#3a242c);--card:light-dark(#fbf5f7,#241419);--mar:#6d1a36;--hd:light-dark(#6d1a36,#f2a516);--gold:#f2a516;--plus:light-dark(#1f7a4a,#6fd39d);--minus:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:10px;border:0;padding:0 16px;cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--mar);color:#fff;padding:28px 0 32px}
+header h1{font-size:clamp(32px,5vw,50px)}
+header p{margin:6px 0 0;color:#f3d9e1}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:24px}
+.stat{background:rgba(255,255,255,.1);border-radius:14px;padding:14px 16px}
+.stat span{display:block;font-size:13px;color:#f3d9e1}
+.stat b{display:block;font-size:clamp(20px,2.6vw,28px);font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+.stat.hi{background:var(--gold);color:#2a1206}.stat.hi span{color:#4a2a0a}
+.bar{height:14px;background:rgba(255,255,255,.18);border-radius:99px;margin-top:20px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--gold);border-radius:99px;transition:width .5s}
+.barl{font-size:14px;margin-top:6px;color:#f3d9e1}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Wedding budget</h1>
+    <p>Everyone to be paid, what is paid, and what is left.</p>
+    <div class="stats">
+      <div class="stat"><span>Total to pay before wedding</span><b id="sTotal">—</b></div>
+      <div class="stat"><span>Paid so far</span><b id="sPaid">—</b></div>
+      <div class="stat hi"><span>Left to pay</span><b id="sLeft">—</b></div>
+      <div class="stat"><span>Money in hand</span><b id="sHand">—</b></div>
+    </div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="barl" id="barl">Loading…</div>
+  </div>
+</header>
+
+<style>
+main{padding:28px 0 48px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+section+section{margin-top:28px}
+.hrow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+h2{font-size:28px;color:var(--hd)}
+.sum{font-size:20px;font-weight:700}
+.sub{color:var(--mut);font-size:14px;margin:4px 0 12px}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list li{border-bottom:1px solid var(--line);padding:10px 0}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.nm{flex:1 1 160px;font-weight:600}
+.nm small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.amt{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.done .nm{color:var(--mut);text-decoration:line-through}
+.tag{font-size:13px;font-weight:600;color:var(--plus)}
+.pay{background:var(--mar);color:#fff;min-height:40px}
+.payf{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;background:var(--card);padding:8px;border-radius:12px}
+.payf input{flex:1 1 120px}
+.ok{background:var(--minus);color:#fff}
+.ghost{background:transparent;color:var(--mut);min-height:36px;padding:0 10px;font-weight:500}
+.ghost:hover{color:var(--minus)}
+.edit{background:transparent;color:var(--hd);border:1px solid var(--line);min-height:40px}
+.ed input{min-height:38px}.ed .n1{flex:1 1 160px}.ed .n2{flex:0 1 130px;text-align:right}
+.ed select{min-height:38px;flex:0 1 170px}
+.addf{display:none;flex-wrap:wrap;gap:8px;margin-top:10px}
+.editing .addf{display:flex}
+.addf .n1{flex:1 1 160px}.addf .n2{flex:0 1 130px}
+.prim{background:var(--mar);color:#fff}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+</style>
+<main class="wrap">
+  <div class="grid">
+    <div>
+      <section id="secBefore">
+        <div class="hrow"><h2>To pay before the wedding</h2><span class="sum" id="sumBefore">—</span></div>
+        <p class="sub">Press Pay when you give someone money. Part payments are fine.</p>
+        <ul class="list" id="listBefore"></ul>
+        <form class="addf" id="addForm" autocomplete="off">
+          <input class="n1" id="iName" placeholder="Who to pay, e.g. Florist" required aria-label="Name">
+          <input class="n2" id="iAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="₹" required aria-label="Amount">
+          <select id="iGrp" aria-label="When"><option value="">Before wedding</option><option value="after">After wedding</option></select>
+          <button class="prim" type="submit">Add</button>
+        </form>
+        <p style="margin-top:12px"><button class="edit" id="editBtn" type="button" aria-pressed="false">Edit list</button></p>
+      </section>
+      <section>
+        <div class="hrow"><h2>To repay after the wedding</h2><span class="sum" id="sumAfter">—</span></div>
+        <p class="sub">Loans to return once the wedding is done.</p>
+        <ul class="list" id="listAfter"></ul>
+      </section>
+    </div>
+
+    <section>
+      <h2>Payment history</h2>
+      <p class="sub">Every payment and every amount of money that came in.</p>
+      <style>
+      .recf{display:flex;flex-wrap:wrap;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+      .recf .g{flex:1 1 170px}.recf .a{flex:0 1 140px}.recf .d{flex:0 1 160px}
+      .recf .pm{display:flex;gap:6px;flex:1 1 100%}.recf .pm button{flex:1}
+      .in{background:var(--plus);color:#fff}
+      .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.tools input{flex:1 1 160px}.tools select{flex:0 1 150px}
+      .hist{list-style:none;margin:10px 0 0;padding:0}
+      .hist li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:9px 0;border-bottom:1px solid var(--line)}
+      .hist .t{flex:1 1 160px}.hist .t small{display:block;color:var(--mut);font-size:13px}
+      .p{color:var(--plus)}.m{color:var(--minus)}
+      .empty{color:var(--mut);padding:14px 0}
+      </style>
+      <form class="recf" id="recForm" autocomplete="off">
+        <input class="g" id="rNote" placeholder="Description, e.g. Caterer advance" required aria-label="Description">
+        <input class="a" id="rAmt" type="number" inputmode="decimal" min="1" step="any" placeholder="₹" required aria-label="Amount">
+        <input class="d" id="rDate" type="date" aria-label="Date">
+        <select class="g" id="rCat" aria-label="Paid to"><option value="">Not linked</option></select>
+        <div class="pm">
+          <button type="submit" class="ok" data-k="out">Pay</button>
+          <button type="submit" class="in" data-k="in">+ Money received</button>
+        </div>
+      </form>
+      <div class="tools">
+        <input id="q" type="search" placeholder="Search history" aria-label="Search history">
+        <select id="fk" aria-label="Filter"><option value="">All</option><option value="out">Payments</option><option value="in">Money received</option></select>
+      </div>
+      <ul class="hist" id="hist"></ul>
+      <div class="tools" style="margin-top:20px">
+        <button class="prim" type="button" id="csvList">Download budget CSV</button>
+        <button class="prim" type="button" id="csvHist">Download history CSV</button>
+        <button class="edit" type="button" id="bkp">Backup</button>
+        <button class="edit" type="button" id="rst">Restore</button>
+        <input type="file" id="rstFile" accept=".json,application/json" hidden>
+      </div>
+      <p class="note" id="mode"></p>
+    </section>
+  </div>
+</main>
+
+<style>
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:12px;display:none;align-items:center;gap:12px;z-index:9;max-width:calc(100% - 24px)}
+.toast.on{display:flex}
+.toast button{background:var(--gold);color:#2a1206;min-height:36px}
+</style>
+<div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tUndo" type="button">Undo</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0});
+const money=n=>fmt.format(Math.round(n||0));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const showDate=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})};
+
+let items=new Map(),recs=new Map(),db=null,editing=false,payOpen=null;
+$('rDate').value=today();
+
+const LS='wbt-v1';
+function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o){items=new Map(Object.entries(o.items||{}));recs=new Map(Object.entries(o.recs||{}))}}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({items:Object.fromEntries(items),recs:Object.fromEntries(recs)}))}catch(e){}}
+async function put(col,id,data){(col==='items'?items:recs).set(id,data);render();
+  if(db){try{await db.doc(col+'/'+id).set(data)}catch(e){flash('Could not save — check your connection')}}else lsSave()}
+async function del(col,id){(col==='items'?items:recs).delete(id);render();
+  if(db){try{await db.doc(col+'/'+id).delete()}catch(e){flash('Could not delete')}}else lsSave()}
+
+function rowHTML(id,v,paid){
+  const left=Math.max(0,(+v.amount||0)-paid),done=left<=0&&(+v.amount||0)>0;
+  if(editing)return `<li data-id="${esc(id)}"><div class="row ed"><input class="n1" value="${esc(v.name)}" data-f="name" aria-label="Name"><input class="n2" type="number" min="0" step="any" value="${esc(v.amount)}" data-f="amount" aria-label="Amount"><select data-f="group" aria-label="When"><option value=""${v.group!=='after'?' selected':''}>Before wedding</option><option value="after"${v.group==='after'?' selected':''}>After wedding</option></select><button class="ghost" data-del="${esc(id)}" type="button" aria-label="Remove">✕</button></div></li>`;
+  return `<li data-id="${esc(id)}" class="${done?'done':''}"><div class="row"><span class="nm">${esc(v.name)}${paid>0&&!done?`<small>Paid ${money(paid)} of ${money(v.amount)}</small>`:''}</span>${done?'<span class="tag">Paid ✓</span>':`<span class="amt">${money(left)}</span><button class="pay" type="button" data-pay="${esc(id)}">Pay</button>`}</div>${payOpen===id?`<form class="payf" data-pf="${esc(id)}"><input type="number" inputmode="decimal" min="1" step="any" value="${left}" aria-label="Amount to pay" required><input type="date" value="${today()}" aria-label="Date"><button class="ok" type="submit">Confirm pay</button><button class="ghost" type="button" data-cancel>Cancel</button></form>`:''}</li>`;
+}
+
+function render(){
+  const iv=[...items.entries()].sort((a,b)=>(a[1].order??0)-(b[1].order??0));
+  const rv=[...recs.entries()].sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||'')||(b[1].at||0)-(a[1].at||0));
+  const paidBy={};rv.forEach(([,v])=>{if(v.kind==='out'&&v.item)paidBy[v.item]=(paidBy[v.item]||0)+(+v.amount)});
+  const bef=iv.filter(([,v])=>v.group!=='after'),aft=iv.filter(([,v])=>v.group==='after');
+  const sumOf=a=>a.reduce((s,[,v])=>s+(+v.amount||0),0);
+  const leftOf=a=>a.reduce((s,[id,v])=>s+Math.max(0,(+v.amount||0)-(paidBy[id]||0)),0);
+  const total=sumOf(bef),leftB=leftOf(bef),paidB=total-leftB;
+  const tin=rv.reduce((s,[,v])=>s+(v.kind==='in'?+v.amount:0),0),tout=rv.reduce((s,[,v])=>s+(v.kind==='out'?+v.amount:0),0);
+  $('sTotal').textContent=money(total);$('sPaid').textContent=money(paidB);$('sLeft').textContent=money(leftB);$('sHand').textContent=money(tin-tout);
+  const pct=total?Math.min(100,paidB/total*100):0;$('bar').style.width=pct+'%';
+  $('barl').textContent=`${pct.toFixed(1)}% paid · ${money(Math.max(0,leftB-(tin-tout)))} still needed beyond the money in hand`;
+  $('sumBefore').textContent=money(leftB);$('sumAfter').textContent=money(leftOf(aft));
+  const foc=document.activeElement;
+  if(!(foc&&foc.closest&&foc.closest('.list'))){
+    $('listBefore').innerHTML=bef.length?bef.map(([id,v])=>rowHTML(id,v,paidBy[id]||0)).join(''):'<li class="empty">Nobody on the list yet.</li>';
+    $('listAfter').innerHTML=aft.length?aft.map(([id,v])=>rowHTML(id,v,paidBy[id]||0)).join(''):'<li class="empty">No loans to repay.</li>';
+    const pf=document.querySelector('[data-pf] input');if(pf)pf.focus();
+  }
+  const sel=$('rCat'),cur=sel.value;
+  sel.innerHTML='<option value="">Not linked</option>'+iv.map(([id,v])=>`<option value="${esc(id)}">${esc(v.name)}</option>`).join('');
+  sel.value=items.has(cur)?cur:'';
+  const q=$('q').value.trim().toLowerCase(),fk=$('fk').value;
+  const shown=rv.filter(([,v])=>(!fk||v.kind===fk)&&(!q||(v.note||'').toLowerCase().includes(q)||(items.get(v.item)?.name||'').toLowerCase().includes(q)));
+  $('hist').innerHTML=shown.length?shown.map(([id,v])=>`<li><span class="t">${esc(v.note||(items.get(v.item)?.name)||'')}<small>${esc(showDate(v.date))}${v.item&&items.get(v.item)?' · '+esc(items.get(v.item).name):''}</small></span><b class="${v.kind==='in'?'p':'m'}">${v.kind==='in'?'+':'−'} ${money(v.amount)}</b><button class="ghost" data-rdel="${esc(id)}" type="button" aria-label="Delete entry">✕</button></li>`).join(''):`<li class="empty">${rv.length?'Nothing matches.':'No payments yet.'}</li>`;
+}
+
+let undoFn=null,tt;
+function flash(msg,undo){$('tMsg').textContent=msg;undoFn=undo||null;$('tUndo').style.display=undo?'':'none';$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),6000)}
+$('tUndo').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('toast').classList.remove('on')});
+
+// Pay buttons on the lists
+document.querySelectorAll('.list').forEach(ul=>{
+  ul.addEventListener('click',e=>{
+    const p=e.target.closest('[data-pay]');if(p){payOpen=p.dataset.pay;p.blur();render();return}
+    if(e.target.closest('[data-cancel]')){payOpen=null;document.activeElement.blur();render();return}
+    const d=e.target.closest('[data-del]');if(d){const id=d.dataset.del,old=items.get(id);del('items',id);flash(`Removed ${old.name}`,()=>put('items',id,old))}
+  });
+  ul.addEventListener('submit',e=>{
+    e.preventDefault();const f=e.target,id=f.dataset.pf,v=items.get(id);
+    const [a,d]=f.querySelectorAll('input');const amt=parseFloat(a.value);if(!(amt>0))return;
+    const rid=nid();payOpen=null;document.activeElement.blur();
+    put('recs',rid,{kind:'out',amount:amt,note:'Paid '+v.name,date:d.value||today(),item:id,at:Date.now()});
+    flash(`Paid ${money(amt)} to ${v.name}`,()=>del('recs',rid));
+  });
+  ul.addEventListener('change',e=>{
+    const f=e.target.dataset.f;if(!f)return;const id=e.target.closest('li').dataset.id;const v={...items.get(id)};
+    v[f]=f==='amount'?(parseFloat(e.target.value)||0):e.target.value.trim();e.target.blur();put('items',id,v);
+  });
+});
+
+$('editBtn').addEventListener('click',()=>{editing=!editing;payOpen=null;$('editBtn').textContent=editing?'Done editing':'Edit list';$('editBtn').setAttribute('aria-pressed',editing);$('secBefore').classList.toggle('editing',editing);render()});
+$('addForm').addEventListener('submit',e=>{
+  e.preventDefault();const max=Math.max(0,...[...items.values()].map(v=>v.order||0));
+  put('items',nid(),{name:$('iName').value.trim(),amount:parseFloat($('iAmt').value)||0,order:max+1,group:$('iGrp').value});
+  $('iName').value='';$('iAmt').value='';
+});
+
+$('recForm').addEventListener('submit',e=>{
+  e.preventDefault();const kind=e.submitter?.dataset.k||'out';
+  const amt=parseFloat($('rAmt').value);if(!(amt>0))return;const rid=nid();
+  put('recs',rid,{kind,amount:amt,note:$('rNote').value.trim(),date:$('rDate').value||today(),item:$('rCat').value||'',at:Date.now()});
+  flash(kind==='in'?`Received ${money(amt)}`:`Paid ${money(amt)}`,()=>del('recs',rid));
+  $('rNote').value='';$('rAmt').value='';
+});
+$('hist').addEventListener('click',e=>{const id=e.target.closest('[data-rdel]')?.dataset.rdel;if(!id)return;const old=recs.get(id);del('recs',id);flash('Entry deleted',()=>put('recs',id,old))});
+$('q').addEventListener('input',render);$('fk').addEventListener('change',render);
+
+// downloads
+function save(name,text,type){
+  const blob=new Blob([text],{type});const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+const cell=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const csv=rows=>'﻿'+rows.map(r=>r.map(cell).join(',')).join('\r\n');
+const stamp=()=>today();
+$('csvList').addEventListener('click',()=>{
+  const paidBy={};recs.forEach(v=>{if(v.kind==='out'&&v.item)paidBy[v.item]=(paidBy[v.item]||0)+(+v.amount)});
+  const iv=[...items.entries()].sort((a,b)=>(a[1].order??0)-(b[1].order??0));
+  const rows=[['Name','When','Planned (INR)','Paid (INR)','Left (INR)']];
+  let t=[0,0,0];
+  iv.forEach(([id,v])=>{const p=paidBy[id]||0,l=Math.max(0,(+v.amount||0)-p);rows.push([v.name,v.group==='after'?'After wedding':'Before wedding',+v.amount||0,p,l]);if(v.group!=='after'){t[0]+=+v.amount||0;t[1]+=p;t[2]+=l}});
+  rows.push([],['Total before wedding','',t[0],t[1],t[2]]);
+  save('wedding-budget-'+stamp()+'.csv',csv(rows),'text/csv');
+});
+$('csvHist').addEventListener('click',()=>{
+  const rv=[...recs.values()].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||0)-(b.at||0));
+  const rows=[['Date','Type','Description','Paid to','Amount (INR)']];
+  rv.forEach(v=>rows.push([v.date,v.kind==='in'?'Money received':'Payment',v.note,items.get(v.item)?.name||'',v.kind==='in'?+v.amount:-v.amount]));
+  save('wedding-payments-'+stamp()+'.csv',csv(rows),'text/csv');
+});
+$('bkp').addEventListener('click',()=>save('wedding-budget-backup-'+stamp()+'.json',JSON.stringify({items:Object.fromEntries(items),recs:Object.fromEntries(recs)},null,1),'application/json'));
+$('rst').addEventListener('click',()=>$('rstFile').click());
+$('rstFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const o=JSON.parse(await f.text());if(!o.items||!o.recs)throw 0;
+    const old={items:Object.fromEntries(items),recs:Object.fromEntries(recs)};
+    items=new Map(Object.entries(o.items));recs=new Map(Object.entries(o.recs));lsSave();render();
+    flash('Backup restored',()=>{items=new Map(Object.entries(old.items));recs=new Map(Object.entries(old.recs));lsSave();render()});
+  }catch(err){flash('That file is not a wedding budget backup')}
+  e.target.value='';
+});
+
+// start: load from this iPad; first time, fill in the current list
+lsLoad();
+if(!items.size&&!recs.size){
+  [['Band',35000],['Photographer',60000],['Makeup',40000],['Makeup (Nykaa)',50000],['Makeup mama',10000],['Kangra Fort',200000],['Catering',680000],['Satsang',35000],['Mithai',100000],['Lehenga',50000],['Mehndi',25000],['Cards',5500],['Room decor',100000],['Jeweller',500000],['Flights',100000],['Honeymoon',300000],['DJ',70000]]
+    .forEach(([n,a],i)=>items.set('i'+i,{name:n,amount:a,order:i+1,group:''}));
+  [['Jeweller loan',1000000],['Kiran Buaji',500000],['Anju',200000]].forEach(([n,a],i)=>items.set('a'+i,{name:n,amount:a,order:30+i,group:'after'}));
+  recs.set('r1',{kind:'in',amount:500000,note:'Borrowed from Kiran Buaji (to repay)',date:'2026-12-15',item:'',at:1});
+  recs.set('r2',{kind:'in',amount:200000,note:'Borrowed from Anju (to repay)',date:'2026-12-15',item:'',at:2});
+  lsSave();
+}
+let persisted=false;
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(p=>{persisted=p})}catch(e){}
+$('mode').textContent='Saved on this iPad only. Download a Backup now and then so nothing is lost.';
+render();
+}
+</script>
+</body>
+</html>
