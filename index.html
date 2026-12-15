@@ -200,7 +200,7 @@ function render(){
   $('sumBefore').textContent=money(leftB);$('sumAfter').textContent=money(leftOf(aft));
   const foc=document.activeElement;
   if(!(foc&&foc.closest&&foc.closest('.list'))){
-    $('listBefore').innerHTML=bef.length?bef.map(([id,v])=>rowHTML(id,v,paidBy[id]||0)).join(''):'<li class="empty">Nobody on the list yet.</li>';
+    $('listBefore').innerHTML=bef.length?bef.map(([id,v])=>rowHTML(id,v,paidBy[id]||0)).join(''):'<li class="empty">Nobody on the list yet. Tap Restore below to load your backup, or Edit list to add people.</li>';
     $('listAfter').innerHTML=aft.length?aft.map(([id,v])=>rowHTML(id,v,paidBy[id]||0)).join(''):'<li class="empty">No loans to repay.</li>';
     const pf=document.querySelector('[data-pf] input');if(pf)pf.focus();
   }
@@ -289,16 +289,8 @@ $('rstFile').addEventListener('change',async e=>{
   e.target.value='';
 });
 
-// start: load from this iPad; first time, fill in the current list
+// start: load from this iPad (empty the first time; use Restore to load a backup)
 lsLoad();
-if(!items.size&&!recs.size){
-  [['Band',35000],['Photographer',60000],['Makeup',40000],['Makeup (Nykaa)',50000],['Makeup mama',10000],['Kangra Fort',200000],['Catering',680000],['Satsang',35000],['Mithai',100000],['Lehenga',50000],['Mehndi',25000],['Cards',5500],['Room decor',100000],['Jeweller',500000],['Flights',100000],['Honeymoon',300000],['DJ',70000]]
-    .forEach(([n,a],i)=>items.set('i'+i,{name:n,amount:a,order:i+1,group:''}));
-  [['Jeweller loan',1000000],['Kiran Buaji',500000],['Anju',200000]].forEach(([n,a],i)=>items.set('a'+i,{name:n,amount:a,order:30+i,group:'after'}));
-  recs.set('r1',{kind:'in',amount:500000,note:'Borrowed from Kiran Buaji (to repay)',date:'2026-12-15',item:'',at:1});
-  recs.set('r2',{kind:'in',amount:200000,note:'Borrowed from Anju (to repay)',date:'2026-12-15',item:'',at:2});
-  lsSave();
-}
 let persisted=false;
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().then(p=>{persisted=p})}catch(e){}
 $('mode').textContent='Saved on this iPad only. Download a Backup now and then so nothing is lost.';
